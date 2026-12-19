@@ -174,7 +174,7 @@ export function CallOverlay() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#0E241C",
+    backgroundColor: "#050A07",
     justifyContent: "space-between",
     paddingVertical: 70,
   },
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     height: 152,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: "#1d3a2f",
+    backgroundColor: "#141416",
   },
   head: { alignItems: "center", gap: 9, paddingHorizontal: 24 },
   name: {

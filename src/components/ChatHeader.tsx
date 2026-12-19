@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Phone, Video } from "lucide-react-native";
+import { ChevronLeft, Phone, Video } from "lucide-react-native";
 import { roomsCol } from "../db";
 import { startCall } from "../lib/calls";
 import { Avatar } from "./Avatar";
@@ -58,8 +58,9 @@ export function ChatHeader({
         onPress={() => navigation.goBack()}
         style={styles.backBtn}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        accessibilityLabel="Back"
       >
-        <Text style={styles.backArrow}>‹</Text>
+        <ChevronLeft size={24} color={colors.ink} strokeWidth={2.3} />
       </TouchableOpacity>
       <Avatar name={title} size={38} />
       <Text style={styles.name} numberOfLines={1}>
@@ -71,15 +72,17 @@ export function ChatHeader({
             onPress={() => call("voice")}
             style={styles.actionBtn}
             accessibilityLabel="Voice call"
+            activeOpacity={0.75}
           >
-            <Phone size={20} color={colors.greenDark} />
+            <Phone size={18} color={colors.greenDark} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => call("video")}
             style={styles.actionBtn}
             accessibilityLabel="Video call"
+            activeOpacity={0.75}
           >
-            <Video size={21} color={colors.greenDark} />
+            <Video size={19} color={colors.greenDark} />
           </TouchableOpacity>
         </View>
       ) : null}
@@ -98,9 +101,26 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
   },
-  backBtn: { paddingHorizontal: 4, paddingVertical: 2 },
-  backArrow: { fontSize: 30, color: colors.greenDark, lineHeight: 32 },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   name: { fontFamily: font.bold, fontSize: 16.5, color: colors.ink, flex: 1 },
-  actions: { flexDirection: "row", gap: 4 },
-  actionBtn: { padding: 8 },
+  actions: { flexDirection: "row", gap: 8 },
+  actionBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: colors.mint,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

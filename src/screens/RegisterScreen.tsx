@@ -62,7 +62,7 @@ export function RegisterScreen({ navigation }: any) {
         </View>
 
         {sent ? (
-          <>
+          <View style={styles.card}>
             <Text style={styles.heading}>Check your email</Text>
             <Text style={styles.sub}>
               We sent a confirmation link to {email.trim()}. Open it to
@@ -71,62 +71,64 @@ export function RegisterScreen({ navigation }: any) {
             <TouchableOpacity
               style={styles.button}
               onPress={() => navigation.navigate("Login")}
-              activeOpacity={0.85}
+              activeOpacity={0.82}
             >
               <Text style={styles.buttonText}>Back to sign in</Text>
             </TouchableOpacity>
-          </>
+          </View>
         ) : (
           <>
-            <Text style={styles.heading}>Create your account</Text>
-            <Text style={styles.sub}>
-              A little closer, everywhere.
-            </Text>
+            <View style={styles.card}>
+              <Text style={styles.heading}>Create your account</Text>
+              <Text style={styles.sub}>
+                A little closer, everywhere.
+              </Text>
 
-            <Text style={styles.label}>Your name</Text>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              placeholder="e.g. Hamza"
-              placeholderTextColor="#9DB4A9"
-            />
-            <Text style={styles.label}>Email address</Text>
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              placeholder="you@example.com"
-              placeholderTextColor="#9DB4A9"
-            />
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              placeholder="At least 8 characters"
-              placeholderTextColor="#9DB4A9"
-              onSubmitEditing={onSubmit}
-            />
+              <Text style={styles.label}>Your name</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="e.g. Hamza"
+                placeholderTextColor={colors.placeholder}
+              />
+              <Text style={styles.label}>Email address</Text>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                placeholder="you@example.com"
+                placeholderTextColor={colors.placeholder}
+              />
+              <Text style={styles.label}>Password</Text>
+              <TextInput
+                style={styles.input}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                placeholder="At least 8 characters"
+                placeholderTextColor={colors.placeholder}
+                onSubmitEditing={onSubmit}
+              />
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+              {error ? <Text style={styles.error}>{error}</Text> : null}
 
-            <TouchableOpacity
-              style={[styles.button, busy && styles.buttonBusy]}
-              onPress={onSubmit}
-              disabled={busy}
-              activeOpacity={0.85}
-            >
-              {busy ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Create account</Text>
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, busy && styles.buttonBusy]}
+                onPress={onSubmit}
+                disabled={busy}
+                activeOpacity={0.82}
+              >
+                {busy ? (
+                  <ActivityIndicator color={colors.badgeText} />
+                ) : (
+                  <Text style={styles.buttonText}>Create account</Text>
+                )}
+              </TouchableOpacity>
+            </View>
 
             <View style={styles.switchRow}>
               <Text style={styles.switchText}>Already have an account? </Text>
@@ -142,45 +144,52 @@ export function RegisterScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: "#FFFFFF" },
-  container: { paddingHorizontal: 26, paddingTop: 56, paddingBottom: 32 },
-  brand: { alignItems: "center", marginBottom: 26 },
-  logo: { width: 76, height: 76 },
+  flex: { flex: 1, backgroundColor: colors.bg },
+  container: { paddingHorizontal: 20, paddingTop: 56, paddingBottom: 36 },
+  brand: { alignItems: "center", marginBottom: 24 },
+  logo: { width: 74, height: 74, borderRadius: 18 },
   wordmark: {
     fontFamily: font.extrabold,
-    fontSize: 25,
-    color: "#111827",
+    fontSize: 26,
+    color: colors.ink,
     letterSpacing: -0.8,
-    marginTop: 8,
+    marginTop: 10,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 26,
+    padding: 20,
   },
   heading: {
     fontFamily: font.extrabold,
-    fontSize: 27,
-    color: "#111827",
-    letterSpacing: -1,
+    fontSize: 25,
+    color: colors.ink,
+    letterSpacing: -0.8,
   },
   sub: {
     fontFamily: font.regular,
     fontSize: 13.5,
-    color: "#6B7280",
-    lineHeight: 21,
-    marginTop: 8,
+    color: colors.muted,
+    lineHeight: 20,
+    marginTop: 6,
     marginBottom: 10,
   },
   label: {
     fontFamily: font.bold,
     fontSize: 13,
-    color: "#172B25",
+    color: colors.foreground,
     marginBottom: 7,
     marginTop: 13,
   },
   input: {
     fontFamily: font.medium,
     fontSize: 15,
-    color: "#172B25",
-    backgroundColor: colors.mintPale,
+    color: colors.ink,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: "#DCFCE7",
+    borderColor: colors.line,
     borderRadius: 14,
     paddingHorizontal: 15,
     paddingVertical: 13,
@@ -192,16 +201,20 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   button: {
-    backgroundColor: colors.buttonGreen,
-    borderRadius: 14,
+    backgroundColor: colors.green,
+    borderRadius: 999,
     minHeight: 50,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 24,
+    marginTop: 22,
   },
-  buttonBusy: { opacity: 0.75 },
-  buttonText: { fontFamily: font.bold, fontSize: 15.5, color: "#FFFFFF" },
-  switchRow: { flexDirection: "row", justifyContent: "center", marginTop: 20 },
-  switchText: { fontFamily: font.medium, fontSize: 13, color: "#6B7280" },
-  switchLink: { fontFamily: font.bold, fontSize: 13, color: colors.buttonGreen },
+  buttonBusy: { opacity: 0.72 },
+  buttonText: {
+    fontFamily: font.extrabold,
+    fontSize: 15.5,
+    color: colors.badgeText,
+  },
+  switchRow: { flexDirection: "row", justifyContent: "center", marginTop: 22 },
+  switchText: { fontFamily: font.medium, fontSize: 13.5, color: colors.muted },
+  switchLink: { fontFamily: font.bold, fontSize: 13.5, color: colors.greenDark },
 });

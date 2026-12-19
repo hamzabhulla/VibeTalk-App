@@ -1,35 +1,50 @@
-// VibeTalk design tokens — copied 1:1 from the web app
-// (hcroom_src: src/components/mobile-shell.tsx MOBILE_CSS vars +
-// src/styles.css desktop block + src/lib/avatar-palette.ts).
-// If the web palette changes, change it here too.
+// Design tokens. Token names are unchanged so existing screens keep working.
 
 export const colors = {
-  bg: "#F7FAF8", // --bg (mobile)
-  surface: "#FFFFFF", // --surface / --card
-  ink: "#172B25", // --ink
-  foreground: "#14231C", // --card-foreground
-  muted: "#788A83", // --muted (text)
-  mutedSoft: "#EEF2EF",
-  line: "#E6EEE9", // --line
-  border: "#DCE5DF", // --border
-  green: "#00A651", // --green (brand)
-  green2: "#16A34A", // gradient partner / focus rings
-  greenDark: "#14532D", // --green-dark
-  buttonGreen: "#15803D", // auth primary buttons
-  mint: "#DCFCE7", // --mint
-  mintPale: "#F0FDF4", // search / chips background
-  accent: "#D9EEE4", // --accent
-  destructive: "#CA4B55", // mobile destructive
+  bg: "#000000",
+  surface: "#141416",
+  surfaceElevated: "#1C1C1F",
+  surfaceGlass: "rgba(22, 22, 26, 0.88)",
+  glassBorder: "rgba(255, 255, 255, 0.12)",
+
+  ink: "#F5F7F6",
+  foreground: "#E8ECEA",
+  muted: "#8E9692",
+  mutedSoft: "#1F2220",
+  timeMuted: "#6F7873",
+
+  line: "rgba(255, 255, 255, 0.08)",
+  border: "rgba(255, 255, 255, 0.12)",
+
+  green: "#00B85C",
+  green2: "#16C96E",
+  greenDark: "#5EEAA0", // high-contrast foreground on dark mint/tinted pills
+  buttonGreen: "#00A651",
+  mint: "rgba(0, 184, 92, 0.18)",
+  mintPale: "#1C1C1F",
+  accent: "rgba(0, 184, 92, 0.14)",
+
+  chipBg: "#1C1C1F",
+  chipBorder: "rgba(255, 255, 255, 0.09)",
+  chipActiveBg: "#00B85C",
+  chipActiveText: "#04140B",
+  iconBtnBg: "#1C1C1F",
+
+  destructive: "#F05B66",
   online: "#22C55E",
-  bubbleOther: "#FFFFFF",
-  bubbleOwn: "#00A651",
+  bubbleOther: "#1C1C1F",
+  bubbleOwn: "#008A45",
   bubbleOwnText: "#FFFFFF",
-  navIdle: "#93A79C",
-  timeMuted: "#8FA79C",
+
+  navIdle: "#8A928E",
+  tabActiveBg: "rgba(0, 184, 92, 0.22)",
+  tabActiveFg: "#5EEAA0",
+
+  placeholder: "#6A736E",
+  badgeText: "#04140B",
 };
 
-// Web type scale (Manrope everywhere). RN loads each weight as its
-// own family name from assets/fonts (linked via react-native.config.js).
+// Manrope everywhere (loaded from assets/fonts via react-native.config.js).
 export const font = {
   regular: "Manrope-Regular",
   medium: "Manrope-Medium",
@@ -54,28 +69,28 @@ export function fontForWeight(w: 400 | 500 | 600 | 700 | 800 | 750) {
 }
 
 export const type = {
-  pageTitle: { fontFamily: font.bold, fontSize: 24, letterSpacing: -0.65 },
-  sectionTitle: { fontFamily: font.bold, fontSize: 23, letterSpacing: -0.6 },
+  pageTitle: { fontFamily: font.extrabold, fontSize: 32, letterSpacing: -0.9 },
+  sectionTitle: { fontFamily: font.bold, fontSize: 22, letterSpacing: -0.5 },
   kicker: {
     fontFamily: font.extrabold,
-    fontSize: 9,
-    letterSpacing: 1.8,
+    fontSize: 10,
+    letterSpacing: 1.6,
     color: colors.green,
   },
   roomName: { fontFamily: font.bold, fontSize: 15.5, color: colors.ink },
-  preview: { fontFamily: font.medium, fontSize: 13, color: colors.muted },
-  body: { fontFamily: font.regular, fontSize: 14.5, color: colors.ink },
+  preview: { fontFamily: font.medium, fontSize: 13.5, color: colors.muted },
+  body: { fontFamily: font.regular, fontSize: 15, color: colors.ink },
   caption: { fontFamily: font.medium, fontSize: 11.5, color: colors.timeMuted },
 } as const;
 
-// src/lib/avatar-palette.ts (web) — same hash, same pairs, so a person
-// keeps their colour across web and app.
+// Avatar colors tuned for dark surfaces. Same hash count as before,
+// so a person keeps their color.
 export const AV_PALETTES = [
-  { bg: "#FDEEDA", fg: "#B45309" },
-  { bg: "#E3E9FD", fg: "#3B4BA8" },
-  { bg: "#E7E2F5", fg: "#6D4FA1" },
-  { bg: "#FDE2E2", fg: "#B91C1C" },
-  { bg: "#DCEFE2", fg: "#15803D" },
+  { bg: "#2E2114", fg: "#F5B869" },
+  { bg: "#1B233D", fg: "#8AA8FF" },
+  { bg: "#271F3A", fg: "#C0A3F7" },
+  { bg: "#381B1E", fg: "#F48F97" },
+  { bg: "#152E22", fg: "#5EEAA0" },
 ] as const;
 
 export function paletteFor(name: string) {

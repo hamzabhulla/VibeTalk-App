@@ -69,6 +69,7 @@ import {
   fetchTyping,
 } from "../lib/sync";
 import { useFocusEffect } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, font } from "../theme";
 
 // Same quick-react set as the web app.
@@ -170,6 +171,7 @@ const PAGE_SIZE = 60;
 
 export function ChatScreen({ route, navigation }: any) {
   const { roomId } = route.params as { roomId: string };
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [draft, setDraft] = useState("");
   const [isE2ee, setIsE2ee] = useState(false);
@@ -212,7 +214,7 @@ export function ChatScreen({ route, navigation }: any) {
         // NOTE: deliberately NO keypair work on open. The web's
         // audited rule (H11) is that a key is generated/published
         // only at first SEND (ensureKeypair runs inside
-        // encryptForRoom) — publishing on view made a second device
+        // encryptForRoom). Publishing on view made a second device
         // rotate the account key and break the first device's
         // decryption. Receiving never needs a published key.
         // 1:1 call buttons live in <ChatHeader/> (a custom header
@@ -503,7 +505,7 @@ export function ChatScreen({ route, navigation }: any) {
                               : ""
                           }`;
             } catch {
-              /* unparseable call payload — fixed label, never raw body */
+              /* Bad call payload: show a fixed label, never the raw body. */
             }
             return (
               <View style={styles.callPillRow}>
@@ -668,13 +670,13 @@ export function ChatScreen({ route, navigation }: any) {
         </View>
       )}
       {recording ? (
-        <View style={styles.composer}>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <TouchableOpacity
             style={styles.attachBtn}
             onPress={() => void onCancelRecording()}
             activeOpacity={0.8}
           >
-            <Trash2 size={20} color="#CA4B55" />
+            <Trash2 size={20} color={colors.destructive} />
           </TouchableOpacity>
           <View style={styles.recInfo}>
             <View style={styles.recDot} />
@@ -690,7 +692,7 @@ export function ChatScreen({ route, navigation }: any) {
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={styles.composer}>
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <TouchableOpacity
             style={styles.attachBtn}
             onPress={() => void onPickImage()}
@@ -707,7 +709,7 @@ export function ChatScreen({ route, navigation }: any) {
               if (!t.trim()) void clearTyping(roomId);
             }}
             placeholder="Message"
-            placeholderTextColor="#9DB4A9"
+            placeholderTextColor={colors.placeholder}
             multiline
           />
           {draft.trim() || editing ? (
@@ -740,7 +742,7 @@ export function ChatScreen({ route, navigation }: any) {
           activeOpacity={1}
           onPress={() => setMenuMsg(null)}
         >
-          <View style={styles.menuSheet} onStartShouldSetResponder={() => true}>
+          <View style={[styles.menuSheet, { paddingBottom: Math.max(insets.bottom, 18) }]} onStartShouldSetResponder={() => true}>
             <View style={styles.menuEmojiRow}>
               {QUICK_REACT.map((emoji) => (
                 <TouchableOpacity
@@ -821,13 +823,15 @@ export function ChatScreen({ route, navigation }: any) {
 const styles = StyleSheet.create({
   menuBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0,0,0,0.68)",
     justifyContent: "flex-end",
   },
   menuSheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopWidth: 1,
+    borderColor: colors.line,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     paddingTop: 14,
     paddingBottom: 18,
     paddingHorizontal: 14,
@@ -845,7 +849,7 @@ const styles = StyleSheet.create({
   menuEmoji: { fontSize: 26 },
   menuAction: { paddingVertical: 14, paddingHorizontal: 6 },
   menuActionText: { fontFamily: font.bold, fontSize: 15.5, color: colors.ink },
-  menuDanger: { color: "#CA4B55" },
+  menuDanger: { color: colors.destructive },
   screen: { flex: 1, backgroundColor: colors.bg },
   list: { paddingHorizontal: 14, paddingVertical: 12 },
   bubbleRow: { flexDirection: "row", marginBottom: 3 },
@@ -893,12 +897,12 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   chip: {
-    backgroundColor: "rgba(0,0,0,0.14)",
+    backgroundColor: "rgba(255,255,255,0.10)",
     borderRadius: 999,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  chipMine: { backgroundColor: colors.mint },
+  chipMine: { backgroundColor: "rgba(255,255,255,0.18)" },
   chipText: { fontSize: 11.5, color: colors.ink },
   typingBar: {
     paddingHorizontal: 18,
@@ -951,7 +955,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 9,
     paddingBottom: 12,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: colors.surfaceGlass,
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
@@ -982,11 +986,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  chatImage: { width: 232, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.08)" },
+  chatImage: { width: 232, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.06)" },
   imgPlaceholder: {
     width: 232,
     borderRadius: 12,
-    backgroundColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "rgba(255,255,255,0.06)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1018,10 +1022,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  voiceBtnMine: { backgroundColor: "#fff" },
+  voiceBtnMine: { backgroundColor: "rgba(255,255,255,0.95)" },
   voiceDur: { fontFamily: font.medium, fontSize: 13, color: colors.ink },
   recInfo: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  recDot: { width: 10, height: 10, borderRadius: 999, backgroundColor: "#CA4B55" },
+  recDot: { width: 10, height: 10, borderRadius: 999, backgroundColor: colors.destructive },
   recTime: { fontFamily: font.bold, fontSize: 15, color: colors.ink },
   recHint: { fontFamily: font.medium, fontSize: 12.5, color: colors.timeMuted },
   headBtn: { padding: 7 },

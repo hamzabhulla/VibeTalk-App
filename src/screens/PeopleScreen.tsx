@@ -9,6 +9,7 @@ import {
   Alert,
 } from "react-native";
 import { Q } from "@nozbe/watermelondb";
+import { Search, X } from "lucide-react-native";
 import { profilesCol, roomsCol, upsertById } from "../db";
 import type { Profile } from "../db/models";
 import { Avatar } from "../components/Avatar";
@@ -17,11 +18,14 @@ import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { colors, font } from "../theme";
 
+type PeopleFilter = "all" | "online";
+
 // People mirrors the web's public directory: profiles_public already
 // applies every person's visibility choices server-side.
 export function PeopleScreen({ navigation }: any) {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<PeopleFilter>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const query = useMemo(
@@ -29,12 +33,18 @@ export function PeopleScreen({ navigation }: any) {
     [],
   );
   const all = useObserved<Profile>(query as any);
-  const people = all.filter(
-    (p) =>
-      p.id !== user?.id &&
-      (!search ||
-        p.displayName.toLowerCase().includes(search.toLowerCase())),
+  const others = useMemo(
+    () => all.filter((p) => p.id !== user?.id),
+    [all, user?.id],
   );
+  const people = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return others.filter((p) => {
+      if (filter === "online" && !p.isOnline) return false;
+      if (!q) return true;
+      return p.displayName.toLowerCase().includes(q);
+    });
+  }, [others, search, filter]);
 
   async function openDm(person: Profile) {
     if (!user || busyId) return;
@@ -80,34 +90,79 @@ export function PeopleScreen({ navigation }: any) {
     }
   }
 
+  const isFiltered = search.trim().length > 0 || filter !== "all";
+
   return (
     <View style={styles.screen}>
-      <View style={styles.searchWrap}>
-        <TextInput
-          style={styles.search}
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search people"
-          placeholderTextColor="#9DB4A9"
-        />
+      <View style={styles.topControls}>
+        <View style={styles.chipsRow}>
+          {(
+            [
+              { key: "all", label: "All" },
+              { key: "online", label: "Online" },
+            ] as const
+          ).map((f) => {
+            const active = filter === f.key;
+            return (
+              <TouchableOpacity
+                key={f.key}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => setFilter(f.key)}
+                activeOpacity={0.78}
+              >
+                <Text
+                  style={[styles.chipText, active && styles.chipTextActive]}
+                >
+                  {f.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={styles.searchWrap}>
+          <Search size={17} color={colors.placeholder} />
+          <TextInput
+            style={styles.search}
+            value={search}
+            onChangeText={setSearch}
+            placeholder={`Search people (${others.length})`}
+            placeholderTextColor={colors.placeholder}
+            returnKeyType="search"
+          />
+          {search.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearch("")}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Clear search"
+            >
+              <X size={16} color={colors.muted} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
+
       <FlatList
         data={people}
         keyExtractor={(p) => p.id}
         contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No people yet</Text>
+            <Text style={styles.emptyTitle}>
+              {isFiltered ? "No matching people" : "No people yet"}
+            </Text>
             <Text style={styles.emptyBody}>
-              People appear here after your first sync — open the app
-              online once and they will stay available offline.
+              {isFiltered
+                ? "Try clearing your search or switching back to All."
+                : "People appear here after your first sync — open the app online once and they will stay available offline."}
             </Text>
           </View>
         }
         renderItem={({ item: p }) => (
           <TouchableOpacity
             style={styles.row}
-            activeOpacity={0.7}
+            activeOpacity={0.72}
             onPress={() => openDm(p)}
             disabled={busyId === p.id}
           >
@@ -125,7 +180,7 @@ export function PeopleScreen({ navigation }: any) {
             </View>
             <View style={styles.msgPill}>
               <Text style={styles.msgPillText}>
-                {busyId === p.id ? "…" : "Message"}
+                {busyId === p.id ? "…" : "CHAT"}
               </Text>
             </View>
           </TouchableOpacity>
@@ -137,29 +192,53 @@ export function PeopleScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  searchWrap: { paddingHorizontal: 17, paddingTop: 10, paddingBottom: 4 },
-  search: {
-    fontFamily: font.medium,
-    fontSize: 14.5,
-    color: colors.ink,
+  topControls: { gap: 10, paddingBottom: 6 },
+  chipsRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8, paddingTop: 2 },
+  chip: {
+    backgroundColor: colors.chipBg,
+    borderWidth: 1,
+    borderColor: colors.chipBorder,
+    borderRadius: 999,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+  },
+  chipActive: {
+    backgroundColor: colors.chipActiveBg,
+    borderColor: colors.chipActiveBg,
+  },
+  chipText: { fontFamily: font.bold, fontSize: 13.5, color: colors.ink },
+  chipTextActive: { color: colors.chipActiveText },
+  searchWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    marginHorizontal: 16,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 15,
+    borderRadius: 999,
     paddingHorizontal: 15,
-    paddingVertical: 11,
+    paddingVertical: 10,
   },
-  list: { paddingHorizontal: 17, paddingTop: 8, paddingBottom: 18 },
+  search: {
+    flex: 1,
+    fontFamily: font.medium,
+    fontSize: 14.5,
+    color: colors.ink,
+    paddingVertical: 0,
+  },
+  list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 112 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 13,
     backgroundColor: colors.surface,
-    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 22,
     paddingHorizontal: 13,
     paddingVertical: 11,
     marginBottom: 9,
-    elevation: 1,
   },
   presenceDot: {
     position: "absolute",
@@ -168,9 +247,9 @@ const styles = StyleSheet.create({
     width: 13,
     height: 13,
     borderRadius: 999,
-    backgroundColor: "#22C55E",
+    backgroundColor: colors.online,
     borderWidth: 2.5,
-    borderColor: "#fff",
+    borderColor: colors.surface,
   },
   rowMain: { flex: 1, minWidth: 0 },
   name: { fontFamily: font.bold, fontSize: 15.5, color: colors.ink },
@@ -182,16 +261,19 @@ const styles = StyleSheet.create({
   },
   msgPill: {
     backgroundColor: colors.mint,
+    borderWidth: 1,
+    borderColor: "rgba(0, 184, 92, 0.25)",
     borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 7,
   },
   msgPillText: {
-    fontFamily: font.bold,
-    fontSize: 12,
+    fontFamily: font.extrabold,
+    fontSize: 11.5,
+    letterSpacing: 0.4,
     color: colors.greenDark,
   },
-  empty: { alignItems: "center", paddingTop: 80, paddingHorizontal: 30 },
+  empty: { alignItems: "center", paddingTop: 72, paddingHorizontal: 30 },
   emptyTitle: {
     fontFamily: font.bold,
     fontSize: 19,

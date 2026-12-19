@@ -1,12 +1,14 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   View,
   Image,
   StyleSheet,
   TouchableOpacity,
   Text,
+  StatusBar,
+  Platform,
 } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { DarkTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import {
   createBottomTabNavigator,
@@ -25,6 +27,9 @@ import {
 import { AuthProvider, useAuth } from "./src/lib/auth";
 import "./src/lib/media"; // registers the media uploader with the sync engine
 import "./src/lib/e2ee"; // registers the E2EE hooks with the sync engine
+import { roomsCol } from "./src/db";
+import type { Room } from "./src/db/models";
+import { useObserved } from "./src/components/hooks";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { RegisterScreen } from "./src/screens/RegisterScreen";
 import { ChatsScreen } from "./src/screens/ChatsScreen";
@@ -42,9 +47,24 @@ const AuthStack = createNativeStackNavigator();
 const ChatsStack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
+const NavTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.bg,
+    card: colors.surface,
+    text: colors.ink,
+    border: colors.line,
+    primary: colors.green,
+    notification: colors.green,
+  },
+};
+
 function ChatsStackNavigator() {
   return (
-    <ChatsStack.Navigator>
+    <ChatsStack.Navigator
+      screenOptions={{ contentStyle: { backgroundColor: colors.bg } }}
+    >
       <ChatsStack.Screen
         name="Chats"
         component={ChatsScreen}
@@ -70,56 +90,103 @@ const TAB_DEFS = [
   { name: "You", label: "You", Icon: CircleUserRound },
 ];
 
-// Web parity bottom bar: active tab gets the mint pill.
+// Floating pill tab bar. No blur shader, so labels stay sharp.
 function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const roomsQuery = useMemo(() => roomsCol.query().observe(), []);
+  const rooms = useObserved<Room>(roomsQuery as any);
+  const totalUnread = useMemo(
+    () => rooms.reduce((sum, r) => sum + (r.unreadCount > 0 ? r.unreadCount : 0), 0),
+    [rooms],
+  );
+
+  // Hide the floating tab bar inside an active conversation so the
+  // composer has full bottom clearance and no overlapping chrome.
+  const activeRoute = state.routes[state.index];
+  const nestedState = (activeRoute as any)?.state;
+  if (
+    activeRoute?.name === "ChatsTab" &&
+    nestedState &&
+    typeof nestedState.index === "number" &&
+    nestedState.routes?.[nestedState.index]?.name === "Chat"
+  ) {
+    return null;
+  }
+
   return (
-    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      {state.routes.map((route, i) => {
-        const def = TAB_DEFS.find((d) => d.name === route.name) ?? TAB_DEFS[i];
-        const active = state.index === i;
-        const Icon = def.Icon;
-        return (
-          <TouchableOpacity
-            key={route.key}
-            style={[styles.tabItem, active && styles.tabItemActive]}
-            onPress={() => {
-              // Standard tabPress flow so a tab can reset/scroll-to-top and
-              // listeners can veto it.
-              const event = navigation.emit({
-                type: "tabPress",
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!active && !event.defaultPrevented) {
-                navigation.navigate(route.name);
-              }
-            }}
-            activeOpacity={0.8}
-          >
-            <Icon
-              size={21}
-              color={active ? colors.greenDark : colors.navIdle}
-              strokeWidth={active ? 2.4 : 2}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                { color: active ? colors.greenDark : colors.navIdle },
-              ]}
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.tabBarWrap,
+        { bottom: Math.max(insets.bottom, 12) },
+      ]}
+    >
+      <View style={styles.tabBar}>
+        {state.routes.map((route, i) => {
+          const def = TAB_DEFS.find((d) => d.name === route.name) ?? TAB_DEFS[i];
+          const active = state.index === i;
+          const Icon = def.Icon;
+          const badge = route.name === "ChatsTab" ? totalUnread : 0;
+          return (
+            <TouchableOpacity
+              key={route.key}
+              style={[styles.tabItem, active && styles.tabItemActive]}
+              onPress={() => {
+                // Standard tabPress flow so a tab can reset/scroll-to-top and
+                // listeners can veto it.
+                const event = navigation.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!active && !event.defaultPrevented) {
+                  navigation.navigate(route.name);
+                }
+              }}
+              activeOpacity={0.78}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={def.label}
             >
-              {def.label}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
+              <View style={styles.iconWrap}>
+                <Icon
+                  size={20}
+                  color={active ? colors.tabActiveFg : colors.navIdle}
+                  strokeWidth={active ? 2.4 : 1.9}
+                />
+                {badge > 0 && (
+                  <View style={styles.tabBadge}>
+                    <Text style={styles.tabBadgeText}>
+                      {badge > 99 ? "99+" : badge}
+                    </Text>
+                  </View>
+                )}
+              </View>
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: active ? colors.tabActiveFg : colors.navIdle },
+                ]}
+                numberOfLines={1}
+              >
+                {def.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 function MainTabs() {
   return (
-    <Tabs.Navigator tabBar={(props) => <TabBar {...props} />}>
+    <Tabs.Navigator
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{
+        sceneStyle: { backgroundColor: colors.bg },
+      }}
+    >
       <Tabs.Screen
         name="ChatsTab"
         component={ChatsStackNavigator}
@@ -158,14 +225,19 @@ function Root() {
     );
   }
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={NavTheme}>
       {user ? (
         <>
           <MainTabs />
           <CallOverlay />
         </>
       ) : (
-        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+        <AuthStack.Navigator
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        >
           <AuthStack.Screen name="Login" component={LoginScreen} />
           <AuthStack.Screen name="Register" component={RegisterScreen} />
         </AuthStack.Navigator>
@@ -177,6 +249,11 @@ function Root() {
 export default function App() {
   return (
     <SafeAreaProvider>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor={colors.bg}
+        translucent={false}
+      />
       <CrashGuard>
         <AuthProvider>
           <Root />
@@ -193,23 +270,75 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  splashLogo: { width: 110, height: 110 },
+  splashLogo: { width: 108, height: 108 },
+  tabBarWrap: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    alignItems: "center",
+  },
   tabBar: {
     flexDirection: "row",
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingHorizontal: 10,
-    paddingTop: 8,
+    width: "100%",
+    maxWidth: 460,
+    backgroundColor: colors.surfaceGlass,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
     gap: 4,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOpacity: 0.45,
+        shadowRadius: 18,
+        shadowOffset: { width: 0, height: 10 },
+      },
+      android: {
+        elevation: 14,
+      },
+    }),
   },
   tabItem: {
     flex: 1,
     alignItems: "center",
+    justifyContent: "center",
     gap: 2,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  tabItemActive: { backgroundColor: colors.mint },
-  tabLabel: { fontFamily: font.bold, fontSize: 10 },
+  tabItemActive: {
+    backgroundColor: colors.tabActiveBg,
+  },
+  iconWrap: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabBadge: {
+    position: "absolute",
+    top: -5,
+    right: -11,
+    minWidth: 17,
+    height: 17,
+    paddingHorizontal: 4,
+    borderRadius: 999,
+    backgroundColor: colors.green,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.surface,
+  },
+  tabBadgeText: {
+    color: colors.badgeText,
+    fontFamily: font.extrabold,
+    fontSize: 9.5,
+    lineHeight: 11,
+  },
+  tabLabel: {
+    fontFamily: font.bold,
+    fontSize: 10.5,
+    letterSpacing: 0.1,
+  },
 });

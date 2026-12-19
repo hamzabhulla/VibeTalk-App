@@ -1,9 +1,9 @@
 import React from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
-import { paletteFor, initialsOf, font } from "../theme";
+import { paletteFor, initialsOf, font, colors } from "../theme";
 
-// Web parity: photo if the person has one, else the pastel tile with
-// deep-ink initials (same palette hash as the web).
+// Photo if the person has one, else a dark-tuned tinted tile with
+// high-contrast initials (stable hash per name).
 export function Avatar({
   name,
   avatarUrl,
@@ -13,11 +13,15 @@ export function Avatar({
   avatarUrl?: string | null;
   size?: number;
 }) {
+  const radius = size / 2.6;
   if (avatarUrl) {
     return (
       <Image
         source={{ uri: avatarUrl }}
-        style={{ width: size, height: size, borderRadius: size / 2.6 }}
+        style={[
+          styles.image,
+          { width: size, height: size, borderRadius: radius },
+        ]}
       />
     );
   }
@@ -29,7 +33,7 @@ export function Avatar({
         {
           width: size,
           height: size,
-          borderRadius: size / 2.6,
+          borderRadius: radius,
           backgroundColor: pal.bg,
         },
       ]}
@@ -49,5 +53,14 @@ export function Avatar({
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: "center", justifyContent: "center" },
+  tile: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  image: {
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
 });

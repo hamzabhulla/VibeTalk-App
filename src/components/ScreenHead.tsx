@@ -3,20 +3,29 @@ import { View, Text, Image, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, font } from "../theme";
 
-// Web mobile-shell parity: mini logo + VIBETALK kicker + screen title.
-export function ScreenHead({ title }: { title: string }) {
+// Large screen header with the VibeTalk emblem.
+export function ScreenHead({
+  title,
+  right,
+}: {
+  title: string;
+  right?: React.ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.head, { paddingTop: insets.top + 12 }]}>
-      <Image
-        source={require("../../assets/logo-mark.png")}
-        style={styles.logo}
-        resizeMode="contain"
-      />
-      <View>
-        <Text style={styles.kicker}>VIBETALK</Text>
-        <Text style={styles.title}>{title}</Text>
+    <View style={[styles.head, { paddingTop: insets.top + 10 }]}>
+      <View style={styles.left}>
+        <Image
+          source={require("../../assets/logo-mark.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <View>
+          <Text style={styles.kicker}>VIBETALK</Text>
+          <Text style={styles.title}>{title}</Text>
+        </View>
       </View>
+      {right ? <View style={styles.right}>{right}</View> : null}
     </View>
   );
 }
@@ -25,22 +34,34 @@ const styles = StyleSheet.create({
   head: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
+    justifyContent: "space-between",
     paddingHorizontal: 18,
     paddingBottom: 10,
     backgroundColor: colors.bg,
   },
-  logo: { width: 34, height: 34 },
+  left: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+  },
+  right: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  logo: { width: 32, height: 32, borderRadius: 9 },
   kicker: {
     fontFamily: font.extrabold,
-    fontSize: 9,
+    fontSize: 9.5,
     letterSpacing: 1.8,
     color: colors.green,
+    marginBottom: -2,
   },
   title: {
     fontFamily: font.extrabold,
-    fontSize: 24,
+    fontSize: 32,
     color: colors.ink,
-    letterSpacing: -0.65,
+    letterSpacing: -0.9,
+    lineHeight: 36,
   },
 });
